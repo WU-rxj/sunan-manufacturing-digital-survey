@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苏南制造业数字化转型交互式数据看板与模式诊断器 | 南京大学苏南创新实践队</title>
+<style>
+  :root {
+    --purple: #63065F;
+    --purple-deep: #3D083B;
+    --purple-soft: #F7F2F9;
+    --gold: #BF9C50;
+    --navy: #1B365D;
+    --teal: #1D6F72;
+    --ink: #18181B;
+    --muted: #52525B;
+    --border: #E5DCE8;
+    --bg: #F8F6FA;
+    --card: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "HarmonyOS Sans SC", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  .topbar {
+    background: linear-gradient(125deg, #4A0547 0%, #63065F 58%, #34114A 100%);
+    color: #fff;
+    padding: 28px 36px 24px;
+    border-bottom: 4px solid var(--gold);
+  }
+  .topbar-inner { max-width: 1280px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
+  .badge { display: inline-block; background: rgba(191,156,80,0.22); border: 1px solid rgba(191,156,80,0.75); color: #F9E8C0; font-size: 12px; padding: 3px 10px; border-radius: 999px; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .topbar h1 { font-size: 26px; font-weight: 700; letter-spacing: 0.6px; }
+  .topbar p { color: #E8D9EC; font-size: 13.5px; margin-top: 6px; }
+  .meta-right { text-align: right; font-size: 12.5px; color: #DFCBE5; }
+  .meta-right strong { color: #FFF; font-size: 14px; }
+
+  .container { max-width: 1280px; margin: 22px auto 48px; padding: 0 24px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--purple); border-radius: 12px; padding: 16px 18px; box-shadow: 0 2px 8px rgba(45,10,55,0.04); }
+  .kpi.navy { border-left-color: var(--navy); }
+  .kpi.teal { border-left-color: var(--teal); }
+  .kpi.gold { border-left-color: var(--gold); }
+  .kpi-val { font-size: 28px; font-weight: 700; color: var(--purple-deep); font-family: "Times New Roman", serif; }
+  .kpi.navy .kpi-val { color: var(--navy); }
+  .kpi.teal .kpi-val { color: var(--teal); }
+  .kpi.gold .kpi-val { color: #9A752A; }
+  .kpi-lbl { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s ease;
+  }
+  .tab-btn:hover { border-color: var(--purple); color: var(--purple); }
+  .tab-btn.active { background: var(--purple); color: #fff; border-color: var(--purple); box-shadow: 0 4px 12px rgba(99,6,95,0.22); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(45,10,55,0.04); }
+  .card h2 { font-size: 18px; color: var(--purple-deep); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .card .desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .filters label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .filters select, .filters input {
+    padding: 7px 12px; border: 1px solid #D5C8DA; border-radius: 8px; font-size: 13px; background: #fff; color: var(--ink);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--purple-soft); color: var(--purple-deep); font-weight: 700; text-align: left; padding: 10px 12px; border-top: 2px solid var(--purple); border-bottom: 1px solid #D8C7DE; }
+  td { padding: 10px 12px; border-bottom: 1px solid #EFEAF2; vertical-align: top; }
+  tr:hover td { background: #FCFAFD; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  .m1 { background: #F5E8F5; color: #63065F; }
+  .m2 { background: #E8EFF8; color: #1B365D; }
+  .m3 { background: #E5F4F4; color: #1D6F72; }
+  .m4 { background: #FAF1DF; color: #9A6B1E; }
+  .st-real { background: #E8F6EC; color: #166534; }
+  .st-plan { background: #FEF3C7; color: #92400E; }
+  .st-ref { background: #EDE9FE; color: #5B21B6; }
+
+  .two-col { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; align-items: start; }
+  .check-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .chk-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; cursor: pointer; background: #fff; }
+  .chk-item:hover { background: var(--purple-soft); }
+  .chk-item input { accent-color: var(--purple); }
+
+  .slider-group { margin-bottom: 14px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+  .slider-head span.val { color: var(--purple); font-family: "Times New Roman", serif; font-size: 15px; }
+  input[type=range] { width: 100%; accent-color: var(--purple); cursor: pointer; }
+  .slider-hint { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  .diag-result { background: linear-gradient(145deg, #FAF7FC 0%, #FFFFFF 100%); border: 1.5px solid #D9C4DF; border-left: 5px solid var(--purple); border-radius: 12px; padding: 18px 20px; }
+  .diag-title { font-size: 20px; font-weight: 700; color: var(--purple); margin-bottom: 6px; }
+  .score-bar-wrap { margin: 12px 0; }
+  .score-row { display: grid; grid-template-columns: 125px 1fr 48px; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 12.5px; }
+  .bar-bg { height: 10px; background: #EDE7F0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
+
+  .roi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .roi-box { background: #FAF8FB; border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .roi-box h4 { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .roi-box .big { font-size: 24px; font-weight: 700; color: var(--navy); font-family: "Times New Roman", serif; }
+  .roi-box .note { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+  .footer { text-align: center; font-size: 12px; color: var(--muted); padding: 18px 0 30px; border-top: 1px solid var(--border); margin-top: 24px; }
+  @media (max-width: 920px) {
+    .kpi-grid, .two-col, .roi-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div>
+      <div class="badge">“数智长三角·创见未来”第二届数智经济实践调研大赛 · 创新特色调研数据产品</div>
+      <h1>苏南制造业数字化转型交互式数据看板与模式诊断器</h1>
+      <p>覆盖苏州、常州、无锡 17 家制造与工业服务企业、3 家公共平台与 51 份规上企业问卷（纯离线交互版）</p>
+    </div>
+    <div class="meta-right">
+      <div><strong>南京大学 · 苏南创新实践队</strong></div>
+      <div>依托课题：制造业企业数字化转型的模式选择与适用条件研究</div>
+      <div>指导单位：苏州工业物联网研究院 · 2026年11月</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-val">17 + 3</div>
+      <div class="kpi-lbl">多层次实地调研样本</div>
+      <div class="kpi-sub">17家苏锡常企业 + 3家公共研发平台</div>
+    </div>
+    <div class="kpi navy">
+      <div class="kpi-val">51 份</div>
+      <div class="kpi-lbl">常州新北区规上企业问卷</div>
+      <div class="kpi-sub">政策触达率 89% · 中小改造覆盖 76%</div>
+    </div>
+    <div class="kpi teal">
+      <div class="kpi-val">3.18 – 4.70</div>
+      <div class="kpi-lbl">TOE 五维成熟度评分梯度</div>
+      <div class="kpi-sub">12家完备核心样本 20 项指标背靠背编码</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-val">1/6 投入</div>
+      <div class="kpi-lbl">架构轻量化重构降本实证</div>
+      <div class="kpi-sub">卓郎智能放弃重型平台后交期缩短 60%</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('explorer', this)">① 17 家样本企业图谱检索</button>
+    <button class="tab-btn" onclick="switchTab('radar', this)">② TOE 五维成熟度雷达对比</button>
+    <button class="tab-btn" onclick="switchTab('diag', this)">③ 转型模式智能诊断器</button>
+    <button class="tab-btn" onclick="switchTab('roi', this)">④ 投入产出三分法财务测算</button>
+  </div>
+
+  <!-- TAB 1: Sample Explorer -->
+  <div id="tab-explorer" class="panel active">
+    <div class="card">
+      <h2>苏南 17 家典型企业多案例证据库检索</h2>
+      <div class="desc">按所在城市、主导转型模式或数据状态实时筛选，直观核对各样本前置条件与量化成效。</div>
+      <div class="filters">
+        <label>城市：</label>
+        <select id="f-city" onchange="renderTable()">
+          <option value="ALL">全部城市（苏锡常）</option>
+          <option value="苏州">苏州市</option>
+          <option value="常州">常州市</option>
+          <option value="无锡">无锡市</option>
+        </select>
+        <label>主导模式：</label>
+        <select id="f-mode" onchange="renderTable()">
+          <option value="ALL">全部四类模式</option>
+          <option value="模式Ⅰ">模式Ⅰ：局部自动化</option>
+          <option value="模式Ⅱ">模式Ⅱ：系统集成</option>
+          <option value="模式Ⅲ">模式Ⅲ：链群与平台</option>
+          <option value="模式Ⅳ">模式Ⅳ：场景化AI</option>
+        </select>
+        <label>关键词：</label>
+        <input id="f-kw" type="text" placeholder="搜索企业名/行业/成效..." oninput="renderTable()" />
+        <span id="tbl-count" style="font-size:12.5px;color:var(--purple);font-weight:600;margin-left:auto;"></span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:12%;">企业名称</th>
+              <th style="width:7%;">城市</th>
+              <th style="width:12%;">细分行业</th>
+              <th style="width:13%;">主导转型模式</th>
+              <th style="width:11%;">数据状态</th>
+              <th style="width:45%;">核心改造做法与实证量化成效</th>
+            </tr>
+          </thead>
+          <tbody id="sample-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: TOE Radar Comparison -->
+  <div id="tab-radar" class="panel">
+    <div class="card">
+      <h2>TOE 五维能力成熟度多企业交互对比（1–5 级）</h2>
+      <div class="desc">勾选任意 2—4 家核心样本企业，实时叠加对比“设备物联与数控化”“核心系统集成贯通”“组织协同与复合人才”“产业链与生态耦合”“AI与高级分析应用”五个维度的分化特征。</div>
+      <div class="two-col">
+        <div>
+          <svg id="radar-svg" viewBox="0 0 540 450" width="100%" style="max-height:440px;background:#FCFAFD;border:1px solid #EFEAF2;border-radius:12px;"></svg>
+        </div>
+        <div>
+          <div style="font-size:13.5px;font-weight:700;color:var(--purple-deep);margin-bottom:8px;">勾选对比企业（建议选 2–4 家）：</div>
+          <div class="check-list" id="radar-checks"></div>
+          <div id="radar-table-wrap" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Interactive Mode Diagnostic Wizard -->
+  <div id="tab-diag" class="panel">
+    <div class="card">
+      <h2>制造企业数字化转型模式智能诊断器</h2>
+      <div class="desc">基于课题组跨案例归纳的 TOE 适用条件规则，拖动下方 5 项企业自身约束参数，系统将实时测算四类转型模式的适配度、推荐优先切入路径及苏南对标案例与避坑提示。</div>
+      <div class="two-col">
+        <div>
+          <div class="slider-group">
+            <div class="slider-head"><span>1. 产品标准化程度与工艺收敛度</span><span class="val" id="v-std">4 / 5</span></div>
+            <input type="range" min="1" max="5" value="4" id="s-std" oninput="runDiag()">
+            <div class="slider-hint"><span>1=数万款非标定制</span><span>5=高度标准大批次</span></div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>2. 主数据编码规范与跨部门协同基础</span><span class="val" id="v-org">3 / 5</span></div>
+            <input type="range" min="1" max="5" value="3" id="s-org" oninput="runDiag()">
+            <div class="slider-hint"><span>1=线下Excel/孤岛严重</span><span>5=编码统一/KPI直连</span></div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>3. 现有设备联网率与工业数据沉淀</span><span class="val" id="v-data">3 / 5</span></div>
+            <input type="range" min="1" max="5" value="3" id="s-data" oninput="runDiag()">
+            <div class="slider-hint"><span>1=单机人工操作为主</span><span>5=全线传感实时采集</span></div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>4. 可承受数字化资本投入预算能力</span><span class="val" id="v-cap">3 / 5</span></div>
+            <input type="range" min="1" max="5" value="3" id="s-cap" oninput="runDiag()">
+            <div class="slider-hint"><span>1=中小微轻量预算</span><span>5=千万级专项技改</span></div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>5. 产业链配套依赖与链主接口压力</span><span class="val" id="v-eco">4 / 5</span></div>
+            <input type="range" min="1" max="5" value="4" id="s-eco" oninput="runDiag()">
+            <div class="slider-hint"><span>1=独立面向终端市场</span><span>5=强链主追溯排产要求</span></div>
+          </div>
+        </div>
+        <div class="diag-result" id="diag-output"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: Financial 3-Bucket ROI Calculator -->
+  <div id="tab-roi" class="panel">
+    <div class="card">
+      <h2>数字化转型项目全周期投入产出“三分法”测算器</h2>
+      <div class="desc">严格区分“日常运营降本”“营运资金周转改善”与“一次性资产风险保全”，并计入上线后持续年运维支出（8%—15%）及良率/产能波动敏感性。</div>
+      <div class="two-col">
+        <div>
+          <div class="slider-group">
+            <div class="slider-head"><span>项目总资本投入（硬件+软件+集成，万元）</span><span class="val" id="r-inv-v">3,200 万元</span></div>
+            <input type="range" min="200" max="6000" step="100" value="3200" id="r-inv" oninput="calcROI()">
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>年运维与二次开发费率（占总投入%）</span><span class="val" id="r-opex-v">10%</span></div>
+            <input type="range" min="5" max="20" step="1" value="10" id="r-opex" oninput="calcROI()">
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>【口径一】预计年日常运营降本（良率+能耗+人效，万元）</span><span class="val" id="r-save-v">1,650 万元</span></div>
+            <input type="range" min="50" max="3500" step="50" value="1650" id="r-save" oninput="calcROI()">
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>【口径二】存货周转/交期压缩释放营运资金（万元）</span><span class="val" id="r-wc-v">600 万元</span></div>
+            <input type="range" min="0" max="3000" step="50" value="600" id="r-wc" oninput="calcROI()">
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>【口径三】一次性风险保全（如应收预警挽回，万元）</span><span class="val" id="r-risk-v">0 万元</span></div>
+            <input type="range" min="0" max="15000" step="200" value="0" id="r-risk" oninput="calcROI()">
+          </div>
+        </div>
+        <div>
+          <div class="diag-result">
+            <div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:6px;">全周期财务可行性评估结果</div>
+            <div style="font-size:12.5px;color:var(--muted);">遵循报告审慎核算原则：静态回收期仅以扣除年运维费后的<strong>经常性净降本</strong>测算，不将一次性风险保全混入日常盈利。</div>
+            <div class="roi-grid">
+              <div class="roi-box">
+                <h4>年经常性净收益</h4>
+                <div class="big" id="out-net">—</div>
+                <div class="note">日常降本 − 年运维支出</div>
+              </div>
+              <div class="roi-box">
+                <h4>基准静态回收期</h4>
+                <div class="big" id="out-pb">—</div>
+                <div class="note">仅按经常性净收益测算</div>
+              </div>
+              <div class="roi-box">
+                <h4>保守情景回收期（-30%）</h4>
+                <div class="big" id="out-cons">—</div>
+                <div class="note">降本兑现打7折压力测试</div>
+              </div>
+            </div>
+            <div id="out-advice" style="margin-top:14px;font-size:13px;line-height:1.65;background:#fff;padding:12px 14px;border-radius:8px;border:1px solid #E5DCE8;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    南京大学 · 苏南创新实践队（2026） | 数据来源：苏锡常17家企业及3家公共平台一手调研台账、常州新北区51份规上企业问卷及2025年三市统计公报
+  </div>
+</div>
+
+<script>
+const SAMPLES = [
+  { name: "汇川技术", city: "苏州", ind: "工业自动化", mode: "模式Ⅱ/Ⅳ", status: "已投产实测", stCls: "st-real",
+    desc: "全链条ERP/MES/WMS联动+CV视觉质检（识别率>90%，单线年省质检费50万元）+窑炉智能控温节能40%，一线操作员转型“设备助理”。" },
+  { name: "天合光能", city: "常州", ind: "光伏新能源", mode: "模式Ⅲ", status: "已投产实测", stCls: "st-real",
+    desc: "依托SPC统计过程控制、飞码激光追踪、SMT供应链管理平台及210R组件白皮书，将工艺公差与质量检疫标准向上游配套商传导。" },
+  { name: "星宇车灯", city: "常州", ind: "汽车电子", mode: "模式Ⅲ", status: "已投产实测", stCls: "st-real",
+    desc: "年研发投入超6亿元，直接对接比亚迪、北汽重卡等整车厂实时排产与库存数据，物流作业效率提高25%、库存周转率提升20%。" },
+  { name: "永鼎光电子", city: "苏州", ind: "光电子芯片", mode: "模式Ⅰ", status: "已投产实测", stCls: "st-real",
+    desc: "投入4,120万元完成洁净产线自动化与条码追溯改造：资源利用率50%→95%、合格率75%→95%、OEE 70%→90%、单位成本降16.9%。" },
+  { name: "珂玛材料", city: "苏州", ind: "先进陶瓷", mode: "模式Ⅳ", status: "规划期测算", stCls: "st-plan",
+    desc: "面对2万余款非标半导体陶瓷件，规划投入3,204万元推进“人机结合+数字孪生装炉+主轴振动监测AI”，目标一次合格率71.37%→95%。" },
+  { name: "德尔未来", city: "苏州", ind: "家居建材", mode: "模式Ⅱ", status: "已投产实测", stCls: "st-real",
+    desc: "推进“359计划”实现五端贯通与RPA散单抓取，库存周转率升15%；工程红黄牌应收预警于2022年及时收回1.4亿元应收账款。" },
+  { name: "卓郎智能", city: "苏州", ind: "高端纺机", mode: "模式Ⅱ", status: "架构重构实测", stCls: "st-ref",
+    desc: "中止海外重型Software AG平台，改以OPC UA+Kubernetes国产模块化重构：综合投入降至原方案1/6，交货期缩短60%、故障率降40%。" },
+  { name: "感知数链", city: "无锡", ind: "工业物联平台", mode: "模式Ⅲ", status: "已投产实测", stCls: "st-real",
+    desc: "集成智能吊钩秤、激光雷达与区块链司法存证，解决钢贸重复质押痛点，仓库盘点精度达99.8%，平台年交易规模超2,000亿元。" },
+  { name: "华晓精密", city: "苏州", ind: "移动机器人", mode: "模式Ⅳ", status: "已投产实测", stCls: "st-real",
+    desc: "服务96%主流车企、出货AGV/AMR超3万台；新建厂房AGV渗透率100%（换产由数周缩至数小时），老旧受限厂房仅30%左右。" },
+  { name: "博理新材料", city: "苏州", ind: "3D增材制造", mode: "模式Ⅳ", status: "试点推进中", stCls: "st-plan",
+    desc: "300余台联网光固化设备实现0.01毫米精度定制与批量鞋底生产，探索AI网格生成与视觉质检，受细分碳足迹标准尚未完善制约。" },
+  { name: "安洁科技", city: "苏州", ind: "精密电子", mode: "模式Ⅰ", status: "已投产实测", stCls: "st-real",
+    desc: "在消费电子与新能源汽车精密件产线部署高密度自动化装配与视觉全检，显著稳定大批量良率并降低产线人工波动。" },
+  { name: "天准科技", city: "苏州", ind: "智能量检测", mode: "模式Ⅳ", status: "已投产实测", stCls: "st-real",
+    desc: "由3C自动化拓展至半导体前/后道量检测装备，支持SECS/GEM协议，具备紫外300nm与红外1500nm光学测量能力。" },
+  { name: "锐杰微科技", city: "苏州", ind: "半导体封测", mode: "模式Ⅱ", status: "已投产实测", stCls: "st-real",
+    desc: "围绕高复杂度SiP/Chiplet先进封装推进MES与工程数据追溯系统贯通，压缩多品种小批量工艺参数核对周期。" },
+  { name: "华锝半导体", city: "苏州", ind: "半导体封测", mode: "模式Ⅱ", status: "诊断改进中", stCls: "st-plan",
+    desc: "前端设备采集精度较高，但中端MES与业务系统间仍存2—3小时人工导入延迟，印证跨部门权责不清会直接梗阻信息流。" },
+  { name: "英威腾", city: "苏州", ind: "电力电子", mode: "模式Ⅰ", status: "已投产实测", stCls: "st-real",
+    desc: "在高端核心模块推行高自动化生产，同时在订单波动频繁的中低端产线理性保留半人工装配+条码追溯，平衡资本折旧与柔性。" },
+  { name: "江苏睿恩", city: "常州", ind: "新能源电池", mode: "模式Ⅱ", status: "已投产实测", stCls: "st-real",
+    desc: "结合定制化智能厂房贯通ERP、MOM与WMS数据链，统筹按单制造与安全备库，驱动库存周转效率提升15%。" },
+  { name: "中电智维", city: "无锡", ind: "洁净运维平台", mode: "模式Ⅲ", status: "已投产实测", stCls: "st-real",
+    desc: "将±0.1℃/±0.5%RH高精度传感与1:1数字孪生运维跨市输出至苏州、常州洁净车间，帮助客户压降能耗30%—50%、故障率降50%。" }
+];
+
+const TOE_DATA = [
+  { name: "汇川技术", scores: [4.8, 4.9, 4.7, 4.5, 4.6], color: "#63065F" },
+  { name: "天合光能", scores: [4.6, 4.7, 4.5, 5.0, 4.2], color: "#1B365D" },
+  { name: "星宇车灯", scores: [4.4, 4.6, 4.4, 4.8, 3.8], color: "#1D6F72" },
+  { name: "感知数链", scores: [4.2, 4.4, 4.1, 4.9, 4.1], color: "#B8860B" },
+  { name: "德尔未来", scores: [4.0, 4.5, 4.6, 4.4, 3.8], color: "#9B2C2C" },
+  { name: "安洁科技", scores: [4.7, 4.3, 4.2, 4.0, 4.0], color: "#2B6CB0" },
+  { name: "卓郎智能", scores: [4.5, 4.2, 4.3, 4.0, 3.7], color: "#6B46C1" },
+  { name: "锐杰微科技", scores: [4.1, 4.2, 4.0, 3.7, 3.3], color: "#2C7A7B" },
+  { name: "永鼎光电子", scores: [4.6, 4.2, 3.8, 3.4, 3.2], color: "#C05621" },
+  { name: "博理新材料", scores: [4.3, 3.8, 3.6, 3.9, 3.4], color: "#4A5568" },
+  { name: "珂玛材料", scores: [3.2, 3.5, 3.3, 3.6, 2.8], color: "#B7791F" },
+  { name: "华锝半导体", scores: [3.6, 3.0, 3.1, 3.5, 2.7], color: "#718096" }
+];
+const DIMS = ["设备物联与数控化", "核心系统集成贯通", "组织协同与复合人才", "产业链与生态耦合", "AI与高级分析应用"];
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function renderTable() {
+  const city = document.getElementById('f-city').value;
+  const mode = document.getElementById('f-mode').value;
+  const kw = document.getElementById('f-kw').value.trim().toLowerCase();
+  const filtered = SAMPLES.filter(s => {
+    if (city !== 'ALL' && s.city !== city) return false;
+    if (mode !== 'ALL' && !s.mode.includes(mode)) return false;
+    if (kw && !(s.name + s.ind + s.desc + s.mode).toLowerCase().includes(kw)) return false;
+    return true;
+  });
+  document.getElementById('tbl-count').textContent = `当前匹配 ${filtered.length} / ${SAMPLES.length} 家企业`;
+  const mCls = m => m.includes('Ⅰ') ? 'm1' : (m.includes('Ⅱ') ? 'm2' : (m.includes('Ⅲ') ? 'm3' : 'm4'));
+  document.getElementById('sample-tbody').innerHTML = filtered.map(s => `
+    <tr>
+      <td><strong>${s.name}</strong></td>
+      <td>${s.city}</td>
+      <td>${s.ind}</td>
+      <td><span class="pill ${mCls(s.mode)}">${s.mode}</span></td>
+      <td><span class="pill ${s.stCls}">${s.status}</span></td>
+      <td>${s.desc}</td>
+    </tr>
+  `).join('');
+}
+
+function initRadar() {
+  const wrap = document.getElementById('radar-checks');
+  const defaults = new Set(["汇川技术", "永鼎光电子", "珂玛材料"]);
+  wrap.innerHTML = TOE_DATA.map((d, i) => `
+    <label class="chk-item">
+      <input type="checkbox" value="${i}" ${defaults.has(d.name) ? 'checked' : ''} onchange="drawRadar()">
+      <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${d.color};"></span>
+      <span>${d.name} (${(d.scores.reduce((a,b)=>a+b,0)/5).toFixed(2)})</span>
+    </label>
+  `).join('');
+  drawRadar();
+}
+
+function drawRadar() {
+  const checked = [...document.querySelectorAll('#radar-checks input:checked')].map(el => TOE_DATA[+el.value]);
+  const svg = document.getElementById('radar-svg');
+  const cx = 270, cy = 230, R = 155;
+  let html = '';
+  for (let lv = 1; lv <= 5; lv++) {
+    const r = R * lv / 5;
+    const pts = DIMS.map((_, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+      return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+    }).join(' ');
+    html += `<polygon points="${pts}" fill="none" stroke="${lv===5?'#B9A3C2':'#E5DCE8'}" stroke-width="${lv===5?1.5:1}" />`;
+    html += `<text x="${cx+4}" y="${(cy-r+12).toFixed(1)}" font-size="10.5" fill="#8A7B91">${lv}.0</text>`;
+  }
+  DIMS.forEach((lbl, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+    const x2 = cx + R * Math.cos(a), y2 = cy + R * Math.sin(a);
+    html += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#DFD4E5" stroke-width="1"/>`;
+    const lx = cx + (R + 28) * Math.cos(a), ly = cy + (R + 22) * Math.sin(a);
+    const anc = Math.abs(Math.cos(a)) < 0.2 ? 'middle' : (Math.cos(a) > 0 ? 'start' : 'end');
+    html += `<text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="${anc}" font-size="12" font-weight="600" fill="#3D083B">${lbl}</text>`;
+  });
+  checked.forEach(item => {
+    const pts = item.scores.map((sc, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+      const r = R * sc / 5;
+      return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+    }).join(' ');
+    html += `<polygon points="${pts}" fill="${item.color}" fill-opacity="0.16" stroke="${item.color}" stroke-width="2.4"/>`;
+    item.scores.forEach((sc, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / 5;
+      const r = R * sc / 5;
+      html += `<circle cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="4" fill="${item.color}"/>`;
+    });
+  });
+  svg.innerHTML = html;
+
+  document.getElementById('radar-table-wrap').innerHTML = checked.length === 0
+    ? '<p style="font-size:12.5px;color:#888;">请至少勾选 1 家企业进行维度对比。</p>'
+    : `<table><thead><tr><th>企业</th><th>设备</th><th>集成</th><th>组织</th><th>生态</th><th>AI</th><th>均值</th></tr></thead><tbody>` +
+      checked.map(c => `<tr><td style="font-weight:700;color:${c.color};">${c.name}</td>` +
+        c.scores.map(s => `<td>${s.toFixed(1)}</td>`).join('') +
+        `<td><strong>${(c.scores.reduce((a,b)=>a+b,0)/5).toFixed(2)}</strong></td></tr>`).join('') +
+      `</tbody></table>`;
+}
+
+function runDiag() {
+  const std = +document.getElementById('s-std').value;
+  const org = +document.getElementById('s-org').value;
+  const dat = +document.getElementById('s-data').value;
+  const cap = +document.getElementById('s-cap').value;
+  const eco = +document.getElementById('s-eco').value;
+  document.getElementById('v-std').textContent = std + ' / 5';
+  document.getElementById('v-org').textContent = org + ' / 5';
+  document.getElementById('v-data').textContent = dat + ' / 5';
+  document.getElementById('v-cap').textContent = cap + ' / 5';
+  document.getElementById('v-eco').textContent = eco + ' / 5';
+
+  // Rule-based fit scoring grounded in report TOE matrix
+  const sc1 = Math.min(99, Math.round(std * 14 + cap * 5 + (6 - org) * 2 + dat * 2 - 5));
+  const sc2 = Math.min(99, Math.round(org * 11 + dat * 6 + cap * 3 + (6 - Math.abs(std - 3)) * 3));
+  const sc3 = Math.min(99, Math.round(eco * 12 + (6 - cap) * 8 + org * 2));
+  const sc4 = Math.min(99, Math.round(dat * 10 + org * 6 + cap * 5 + (std >= 3 ? 6 : 2) - 8));
+
+  const list = [
+    { id: 1, name: "模式Ⅰ：局部自动化改造", score: sc1, col: "#63065F",
+      bench: "永鼎光电子、安洁科技、英威腾",
+      act: "优先针对良率敏感、人工波动大的核心工序导入专用数控装备、AOI在线检测与条码追溯。",
+      warn: std <= 2 ? "提示：当前产品非标程度高，须警惕刚性全自动产线折旧沉重风险，建议改为人机结合局部辅助。" : "提示：投产前须确认连续订单饱和度，避免高折旧侵蚀利润。" },
+    { id: 2, name: "模式Ⅱ：跨部门业务系统集成", score: sc2, col: "#1B365D",
+      bench: "德尔未来、汇川技术、卓郎智能（重构）",
+      act: "先完成BOM主数据统一编码，再按“开放协议+轻量化模块化”打通ERP/MES/WMS，同步绑定部门库存与交付KPI。",
+      warn: org <= 2 ? "提示：当前组织协同基础偏弱，须先由一把手理顺部门权责并消除线下Excel人工导入延迟（警惕华锝半导体中端梗阻）。" : "提示：多品种变单场景切勿高价引入封闭重型平台，可借鉴卓郎智能轻量化重构路径。" },
+    { id: 3, name: "模式Ⅲ：产业链协同与平台服务", score: sc3, col: "#1D6F72",
+      bench: "天合光能、星宇车灯、常州新北区轻量化工具包、中科IC设计中心",
+      act: "优先对接链主质量与排产标准接口，并借助园区共性软件分时租赁池与轻量化场景工具包压降初期固定投入。",
+      warn: "提示：注意数据接口开放协议与权属约定，优先选择已形成区域生态认证的公共平台。" },
+    { id: 4, name: "模式Ⅳ：场景化人工智能应用", score: sc4, col: "#B8860B",
+      bench: "汇川视觉质检、华晓精密AMR集群、珂玛材料数字孪生装炉",
+      act: "在机理清晰、样本充足的高价值环节（视觉检测、振动预测维护、窑炉节能寻优）分步切入专用工业小模型。",
+      warn: dat <= 3 ? "提示：当前底层数据沉淀不足，直接部署AI易陷入“实验室达标、车间高误报”，须先补齐数据治理与现场光学/工况标定。" : "提示：务必将真实车间光照、粉尘工况下的达标率写入验收条款。" }
+  ].sort((a, b) => b.score - a.score);
+
+  const top = list[0];
+  document.getElementById('diag-output').innerHTML = `
+    <div style="font-size:12px;color:var(--muted);font-weight:600;">系统综合匹配最优建议</div>
+    <div class="diag-title">${top.name}</div>
+    <div class="score-bar-wrap">
+      ${list.map(x => `
+        <div class="score-row">
+          <span style="font-weight:600;">${x.name.split('：')[1]}</span>
+          <div class="bar-bg"><div class="bar-fill" style="width:${x.score}%;background:${x.col};"></div></div>
+          <span style="font-weight:700;color:${x.col};font-family:'Times New Roman',serif;">${x.score}%</span>
+        </div>
+      `).join('')}
+    </div>
+    <div style="font-size:13px;margin-top:10px;"><strong>推荐优先动作：</strong>${top.act}</div>
+    <div style="font-size:13px;margin-top:6px;"><strong>苏南对标样本：</strong>${top.bench}</div>
+    <div style="font-size:12.5px;margin-top:10px;padding:10px 12px;background:#FFF8EB;border:1px solid #F2D7A4;border-radius:8px;color:#7C5112;"><strong>风控与避坑提示：</strong>${top.warn}</div>
+  `;
+}
+
+function calcROI() {
+  const inv = +document.getElementById('r-inv').value;
+  const opexRate = +document.getElementById('r-opex').value;
+  const save = +document.getElementById('r-save').value;
+  const wc = +document.getElementById('r-wc').value;
+  const risk = +document.getElementById('r-risk').value;
+
+  document.getElementById('r-inv-v').textContent = inv.toLocaleString() + ' 万元';
+  document.getElementById('r-opex-v').textContent = opexRate + '%';
+  document.getElementById('r-save-v').textContent = save.toLocaleString() + ' 万元';
+  document.getElementById('r-wc-v').textContent = wc.toLocaleString() + ' 万元';
+  document.getElementById('r-risk-v').textContent = risk.toLocaleString() + ' 万元';
+
+  const opex = inv * opexRate / 100;
+  const net = save - opex;
+  const consNet = save * 0.7 - opex;
+
+  document.getElementById('out-net').textContent = (net >= 0 ? net.toFixed(0) : net.toFixed(0)) + ' 万/年';
+  document.getElementById('out-pb').textContent = net > 0 ? (inv / net).toFixed(2) + ' 年' : '无法回收';
+  document.getElementById('out-cons').textContent = consNet > 0 ? (inv / consNet).toFixed(2) + ' 年' : '承压/超期';
+
+  let adv = '';
+  if (net <= 0) {
+    adv = '<span style="color:#B91C1C;font-weight:700;">高风险预警：</span>年运维费用（' + opex.toFixed(0) + '万元）已超过预期经常性降本，建议立即压缩重型平台范围，改为轻量化模块化分步投入（参考卓郎智能经验）。';
+  } else if (inv / net <= 2.5 && consNet > 0 && inv / consNet <= 4.0) {
+    adv = '<span style="color:#166534;font-weight:700;">财务稳健：</span>经常性降本可在 ' + (inv / net).toFixed(2) + ' 年内覆盖总投入，即便在降本兑现率打7折的保守压力测试下仍具可控回收期（' + (inv / consNet).toFixed(2) + '年）。';
+  } else {
+    adv = '<span style="color:#92400E;font-weight:700;">审慎推进：</span>基准静态回收期为 ' + (inv / net).toFixed(2) + ' 年，对良率/降本兑现敏感度较高；建议拆分一期试点，优先落地见效快的单工序检测或主数据治理模块。';
+  }
+  if (wc > 0 || risk > 0) {
+    adv += `<br><span style="color:#52525B;">补充现金流口径说明：项目另释放营运资金约 <strong>${wc.toLocaleString()}</strong> 万元、一次性资产风险保全 <strong>${risk.toLocaleString()}</strong> 万元，该两项可显著改善企业资金安全垫，但已按审慎规范单列，未混入日常经常性回报测算。</span>`;
+  }
+  document.getElementById('out-advice').innerHTML = adv;
+}
+
+renderTable();
+initRadar();
+runDiag();
+calcROI();
+</script>
+</body>
+</html>
